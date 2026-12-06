@@ -1,5 +1,6 @@
 // Adds any extra photos found in a model's image folder.
 // Name new photos with the next number, e.g. images/freedom-20ft/exterior-05.jpg, then push.
+// A box can list numbers to leave out: data-skip="interior-13 interior-19".
 (function () {
   var EXTS = ['jpg', 'jpeg', 'png', 'webp'];
   var script = document.currentScript;
@@ -58,10 +59,13 @@
         var m = (i.getAttribute('src') || i.dataset.src || '').match(new RegExp(kind + '-(\\d+)'));
         if (m) high = Math.max(high, +m[1]);
       });
+      var skip = (box.dataset.skip || '').split(' '), misses = 0;
       (function next(n) {
         var num = n < 10 ? '0' + n : '' + n;
+        if (skip.indexOf(kind + '-' + num) > -1) return next(n + 1); // left out on purpose (duplicates)
         probe(root + 'images/' + path + '-' + num, 0, function (url) {
-          if (!url) return nextPath(p + 1);
+          if (!url) { return ++misses > 1 ? nextPath(p + 1) : next(n + 1); } // allow small gaps in numbering
+          misses = 0;
           var alt = 'Freedom ' + path.split('/')[0].replace('freedom-', '') + ' expandable home, ' + kind + ' photo ' + n;
           (box.classList.contains('model-gallery') ? addSlide : addThumb)(box, url, alt, kind);
           next(n + 1);
